@@ -1,5 +1,5 @@
 // Bump CACHE_NAME whenever you change any file so users get the update.
-const CACHE_NAME = "craftpanel-v1.1.0";
+const CACHE_NAME = "craftpanel-v1.1.1";
 const FILES = ["./", "index.html", "style.css", "script.js", "manifest.json", "icon.png"];
 
 self.addEventListener("install", (e) => {
