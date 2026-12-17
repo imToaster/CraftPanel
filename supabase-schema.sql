@@ -28,6 +28,20 @@ CREATE TABLE IF NOT EXISTS servers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Add workspace_id to existing servers table if missing
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'servers' AND column_name = 'id'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'servers' AND column_name = 'workspace_id'
+  ) THEN
+    ALTER TABLE servers ADD COLUMN workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
 -- Automations: belong to a server
 CREATE TABLE IF NOT EXISTS automations (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
