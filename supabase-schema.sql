@@ -42,6 +42,21 @@ BEGIN
   END IF;
 END $$;
 
+-- Subscriptions: for premium gating
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'inactive',
+  plan TEXT NOT NULL DEFAULT 'free',
+  current_period_start TIMESTAMPTZ DEFAULT NOW(),
+  current_period_end TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
+
 -- Automations: belong to a server
 CREATE TABLE IF NOT EXISTS automations (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -123,6 +138,7 @@ CREATE INDEX IF NOT EXISTS idx_downtime_alerts_automation ON downtime_alerts(aut
 ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE servers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE automations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE discord_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE discord_oauth_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE discord_link_codes ENABLE ROW LEVEL SECURITY;
@@ -139,6 +155,19 @@ CREATE POLICY "Users can update own workspaces" ON workspaces
   FOR UPDATE USING (user_id = auth.uid());
 
 CREATE POLICY "Users can delete own workspaces" ON workspaces
+  FOR DELETE USING (user_id = auth.uid());
+
+-- Subscriptions: users see their own
+CREATE POLICY "Users can view own subscriptions" ON subscriptions
+  FOR SELECT USING (user_id = auth.uid());
+
+CREATE POLICY "Users can insert own subscriptions" ON subscriptions
+  FOR INSERT WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "Users can update own subscriptions" ON subscriptions
+  FOR UPDATE USING (user_id = auth.uid());
+
+CREATE POLICY "Users can delete own subscriptions" ON subscriptions
   FOR DELETE USING (user_id = auth.uid());
 
 -- Servers: users see servers in their workspaces
